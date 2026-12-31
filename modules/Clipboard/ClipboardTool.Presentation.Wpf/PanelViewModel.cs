@@ -25,7 +25,6 @@ public sealed class PanelViewModel : INotifyPropertyChanged
     private string? _noteEditingId;
     private string _noteDraft = string.Empty;
     private PanelMode _footerMode = PanelMode.Browse;
-    private bool _footerCompact;
     private bool _thumbnailsEnabled;
 
     public ObservableCollection<CardViewModel> Items { get; } = [];
@@ -132,18 +131,6 @@ public sealed class PanelViewModel : INotifyPropertyChanged
         {
             if (_noteEditingId == value) return;
             _noteEditingId = value;
-            OnPropertyChanged();
-        }
-    }
-
-    /// <summary>页脚紧凑态（F47 窄窗收紧：≤340 DIP 时左右留白 10、文字 9.5、组距 3）。窗口按实际宽度置位。</summary>
-    public bool FooterCompact
-    {
-        get => _footerCompact;
-        set
-        {
-            if (_footerCompact == value) return;
-            _footerCompact = value;
             OnPropertyChanged();
         }
     }

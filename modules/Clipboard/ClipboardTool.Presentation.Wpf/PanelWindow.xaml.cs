@@ -26,11 +26,9 @@ public partial class PanelWindow : Window
     private const double FallbackMonitorHeightPx = 1080;
     private const double FallbackDpiScale = 1.0;
 
-    /// <summary>toast 时长（F46）：普通 2600ms、入场 240ms、离场 160ms；撤销 toast 6000ms 见 PendingDeletionService.UndoToastMs。
-    /// 窄窗页脚收紧阈值 ≤340 DIP（04-界面还原规格 §窄窗）。</summary>
+    /// <summary>toast 时长（F46）：普通 2600ms、入场 240ms、离场 160ms；撤销 toast 6000ms 见 PendingDeletionService.UndoToastMs。</summary>
     private const int ToastLifeMs = 2600;
     private const int ToastLeaveMs = 160;
-    private const double FooterCompactWidthDip = 340;
 
     /// <summary>外壳圆角与描边（与 PanelWindow.xaml 保持一致）；内容裁剪半径 = 圆角 − 描边 − 让位。
     /// 视觉规范：容器圆角 28、发丝描边 1 DIP。</summary>
@@ -739,10 +737,6 @@ public partial class PanelWindow : Window
         _toastTimers.Add(remove);
         remove.Start();
     }
-
-    /// <summary>页脚紧凑态（F47 窄档）：页脚实际宽度 ≤340 DIP 时收紧（左右 10、字 9.5、组距 3）。</summary>
-    private void OnFooterSizeChanged(object sender, SizeChangedEventArgs e) =>
-        _viewModel.FooterCompact = e.NewSize.Width <= FooterCompactWidthDip;
 
     /// <summary>渲染复制并粘贴结果（结果契约 message 单源；呼出时清除）。失败红叉 toast；
     /// 成功绿勾 toast（F46；面板即刻停靠 F12，toast 随停靠不可见——与 legacy 同为停靠窗口内的

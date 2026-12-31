@@ -23,6 +23,7 @@ internal static class Program
             try {
                 var root=Path.GetFullPath(args[0]);
                 ThemeScenario();
+                FooterScenario();
                 await TextScenario(Path.Combine(root,"text"));
                 await ImageScenario(Path.Combine(root,"images"));
                 await ThumbnailScenario(Path.Combine(root,"thumbs"));
@@ -31,6 +32,59 @@ internal static class Program
             finally { _app.Shutdown(); }
         };
         _app.Run(); return exit;
+    }
+
+    static void FooterScenario()
+    {
+        var window = new PanelWindow();
+        try
+        {
+            var entries = Enumerable.Range(0, 200).Select(i =>
+                new HistoryEntry(i.ToString(), EntryKind.Text, "文字", null, i, null, false, 0, string.Empty)).ToList();
+            window.ReloadEntries(entries.Take(59).ToList());
+            var footer = (Border)window.FindName("FooterHost");
+            window.HandlePanelShown();
+            window.Width = 400;
+            window.Show();
+            var count = (TextBlock)window.FindName("FooterCount");
+            var hints = (ItemsControl)window.FindName("FooterHints");
+
+            void CheckLayout(string expectedCount, int expectedHints, bool singleRow)
+            {
+                window.UpdateLayout();
+                Assert(count.Text == expectedCount && hints.Items.Count == expectedHints, "底栏数量或提示组缺失");
+                var countEnd = count.TranslatePoint(new Point(count.ActualWidth, 0), footer).X;
+                var hintStart = hints.TranslatePoint(new Point(), footer).X;
+                Assert(countEnd < hintStart, $"底栏数量右边界 {countEnd}，提示左边界 {hintStart}");
+                var bounds = new List<Rect>();
+                for (var i = 0; i < hints.Items.Count; i++)
+                {
+                    var item = (FrameworkElement)hints.ItemContainerGenerator.ContainerFromIndex(i);
+                    var rect = new Rect(item.TranslatePoint(new Point(), footer), item.RenderSize);
+                    Assert(rect.Width > 0 && rect.Height > 0 && rect.Right <= footer.ActualWidth &&
+                           rect.Bottom <= footer.ActualHeight && rect.Left >= hintStart && rect.Top >= 0,
+                           $"提示组 {i} 超出底栏");
+                    // 相邻布局槽可以共边，忽略 DPI 换算的浮点误差。
+                    rect.Inflate(-0.1, -0.1);
+                    Assert(bounds.All(previous => !previous.IntersectsWith(rect)), $"提示组 {i} 重叠");
+                    bounds.Add(rect);
+                }
+                Assert(bounds.All(rect => rect.Top == bounds[0].Top) == singleRow, "底栏提示换行异常");
+            }
+
+            CheckLayout("59 条", 6, singleRow: true);
+            window.ReloadEntries(entries);
+            window.Width = 473;
+            CheckLayout("200 条", 6, singleRow: true);
+            window.Width = 315;
+            CheckLayout("200 条", 6, singleRow: false);
+            var vm = (PanelViewModel)window.DataContext;
+            vm.NoteDraft = new string('字', 200);
+            vm.SetFooterMode(ClipboardTool.Domain.PanelModes.PanelMode.NoteEdit);
+            CheckLayout("200 条", 3, singleRow: true);
+            Console.WriteLine("PASS 剪贴板底栏计数、快捷键间距、窄窗换行和备注提示");
+        }
+        finally { window.Close(); }
     }
 
     /// <summary>主题字典：明暗与高对比度三套键集合完全一致，高对比度优先于明暗偏好（无头可验证）。</summary>
